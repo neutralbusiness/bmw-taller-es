@@ -63,7 +63,7 @@ export async function onRequest(context) {
       // Secciones que solo existen en la raíz: pedidas en un subdominio de ciudad
       // daban 404 (95 URLs en Search Console el 8-nov-2026, sobre todo /contacto/).
       // Se mandan a su página real en www.
-      if (/^\/(contacto|cookies|glosario-bmw|mapa-del-sitio|modelos|motores-bmw|preguntas-frecuentes|servicios|sobre-nosotros|taller-bmw-barcelona|taller-bmw-madrid|talleres|zonas)(\/|$)/.test(url.pathname)) {
+      if (/^\/(contacto|cookies|glosario-bmw|mapa-del-sitio|modelos|motores-bmw|preguntas-frecuentes|servicios|sobre-nosotros|taller-bmw-[a-z0-9-]+|talleres|zonas)(\/|$)/.test(url.pathname)) {
         return Response.redirect(`https://www.bmw-taller.es${url.pathname}${url.search}`, 301);
       }
 
