@@ -6,9 +6,7 @@
   "scripts": {
     "dev": "astro dev",
     "build": "astro build",
-    "preview": "astro preview",
-    "generar:zonas": "node scripts/generar-directorio-ciudades.mjs",
-    "prebuild": "node scripts/generar-directorio-ciudades.mjs"
+    "preview": "astro preview"
   },
   "dependencies": {
     "astro": "^5.16.0"

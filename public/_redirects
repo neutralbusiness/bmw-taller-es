@@ -2,6 +2,10 @@
 # porque hay herramientas y enlaces que asumen la ruta clasica.
 /sitemap.xml  /sitemap-index.xml  301
 
+# Directorio de ciudades retirado (7-dic-2026): las delegaciones están en /talleres/
+/zonas      /talleres/  301
+/zonas/*    /talleres/  301
+
 # Redirecciones de la web WordPress anterior · Cloudflare Pages
 
 # Feeds RSS

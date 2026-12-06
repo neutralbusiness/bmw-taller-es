@@ -7,7 +7,7 @@
  *
  * El dominio sirve:
  *   - bmw-taller.es / www.bmw-taller.es  → master directorio
- *   - <slug>.bmw-taller.es                → reescribe a /<slug>/ vía env.ASSETS
+ *   - <slug>.bmw-taller.es                → 301 a la página de su delegación en www
  *
  * Importante: usamos `env.ASSETS.fetch()` (binding inyectado por CF Pages) en
  * lugar de `fetch()` global. El fetch global mantiene el hostname público y
@@ -15,17 +15,22 @@
  * construidos por el build.
  */
 /**
- * Páginas de ciudad fuera del índice de Google (decisión de Martin, 8-nov-2026):
- * la Spam Update de septiembre de 2026 hundió todo el dominio por los
- * subdominios de ciudad. Solo para Googlebot y solo en HTML: llms.txt,
- * robots.txt, sitemap y .md siguen abiertos para Bing y los rastreadores de IA.
- * El layout pone además <meta name="googlebot" content="noindex, follow">.
+ * Páginas de ciudad retiradas (Martín, 7-dic-2026): tras la Spam Update de
+ * septiembre el noindex del 8-nov no bastó para recuperar el dominio. Cada
+ * subdominio de ciudad redirige con 301 a la página de su delegación, o a la
+ * portada (mapa generado en el build: /ciudades-destino.json).
  */
-function noindexParaGoogle(res) {
-  if (!(res.headers.get("content-type") || "").includes("text/html")) return res;
-  const marcada = new Response(res.body, res);
-  marcada.headers.append("X-Robots-Tag", "googlebot: noindex");
-  return marcada;
+let destinos = null;
+async function destinoDe(slug, env, request) {
+  if (!destinos) {
+    try {
+      const r = await env.ASSETS.fetch(new Request(new URL("/ciudades-destino.json", request.url).toString(), request));
+      destinos = r.ok ? await r.json() : {};
+    } catch {
+      destinos = {};
+    }
+  }
+  return destinos[slug] || "/";
 }
 
 export async function onRequest(context) {
@@ -49,50 +54,15 @@ export async function onRequest(context) {
     return next();
   }
 
-  // Subdominio de ciudad: <slug>.bmw-taller.es
+  // Subdominio de ciudad: <slug>.bmw-taller.es → su delegación en www
   if (hostname.endsWith(".bmw-taller.es")) {
     const subdomain = hostname.replace(/\.bmw-taller\.es$/, "");
     if (subdomain && !subdomain.includes(".") && subdomain !== "www") {
-      // Assets puros (.css/.webp/.js/.svg/etc) → servir tal cual.
-      // NO incluimos .txt/.xml aquí porque /llms.txt, /robots.txt, /sitemap.xml
-      // deben reescribirse a /<slug>/* para servir contenido específico de ciudad.
-      if (/\.(css|js|mjs|map|webp|avif|jpe?g|png|svg|gif|ico|woff2?|ttf|otf|eot|webmanifest|json)$/i.test(url.pathname)) {
-        return env.ASSETS.fetch(request);
-      }
-
-      // Secciones que solo existen en la raíz: pedidas en un subdominio de ciudad
-      // daban 404 (95 URLs en Search Console el 8-nov-2026, sobre todo /contacto/).
-      // Se mandan a su página real en www.
-      if (/^\/(contacto|cookies|glosario-bmw|mapa-del-sitio|modelos|motores-bmw|preguntas-frecuentes|servicios|sobre-nosotros|taller-bmw-[a-z0-9-]+|talleres|zonas)(\/|$)/.test(url.pathname)) {
+      // Las secciones de la raíz pedidas en un subdominio conservan su página en www.
+      if (/^\/(aviso-legal|privacidad|contacto|cookies|glosario-bmw|mapa-del-sitio|modelos|motores-bmw|preguntas-frecuentes|servicios|sobre-nosotros|taller-bmw-[a-z0-9-]+|talleres)(\/|$)/.test(url.pathname)) {
         return Response.redirect(`https://www.bmw-taller.es${url.pathname}${url.search}`, 301);
       }
-
-      // Rutas legales compartidas: NO se reescriben a /<slug>/... — se sirven
-      // desde el master (existen una sola vez en el build, con canonical a www).
-      if (/^\/(aviso-legal|privacidad)\/?$/.test(url.pathname)) {
-        const legal = new URL(url);
-        legal.pathname = url.pathname.endsWith("/") ? url.pathname : `${url.pathname}/`;
-        return env.ASSETS.fetch(new Request(legal.toString(), request));
-      }
-
-      // Rewrite interno: /<algo> o / → /<slug>/<resto>
-      let rewrittenPath = url.pathname === "/" || url.pathname === ""
-        ? `/${subdomain}/`
-        : `/${subdomain}${url.pathname}`;
-
-      // Asegurar trailing slash en rutas que no son archivos. Sin esto, ASSETS
-      // devuelve un 308 redirect a /<slug>/path/ cuyo Location expone el prefijo
-      // interno al navegador → el usuario ve /<slug>/<slug>/path/ en la barra.
-      if (!rewrittenPath.endsWith("/") && !/\.\w+$/.test(rewrittenPath)) {
-        rewrittenPath += "/";
-      }
-
-      const rewritten = new URL(url);
-      rewritten.pathname = rewrittenPath;
-      // Si la ruta no existe, ASSETS responde con dist/404.html y status 404
-      // (al existir 404.html en el build, Pages desactiva el fallback SPA que
-      // antes devolvía la portada con 200). Se propaga tal cual.
-      return noindexParaGoogle(await env.ASSETS.fetch(new Request(rewritten.toString(), request)));
+      return Response.redirect(`https://www.bmw-taller.es${await destinoDe(subdomain, env, request)}`, 301);
     }
   }
 

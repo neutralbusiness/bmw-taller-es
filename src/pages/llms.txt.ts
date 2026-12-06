@@ -3,25 +3,19 @@
  *
  * Vista de red completa para LLMs (ChatGPT, Claude, Gemini, Perplexity…):
  * qué es BMW Taller, cobertura nacional, servicios y contacto real del
- * operador de la red. Cada subdominio de ciudad publica además su propio
- * /llms.txt con el detalle local (src/pages/[city]/llms.txt.ts).
+ * operador de la red.
  */
 import type { APIRoute } from "astro";
 import { NETWORK, SERVICES, FAQ_BASE, contactFor, DELEGACIONES } from "../lib/network.ts";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 
-interface CityRef { slug: string; name: string; province: string; ccaa: string; }
 
 /* Contacto general de la red: viene de network.ts, que es lo que el panel
    reescribe. Vacío = el único canal es el formulario de /contacto/. */
 const CONTACT = { businessName: "BMW Taller", ...contactFor() };
 
 export const GET: APIRoute = () => {
-  const mods = import.meta.glob<{ default: CityRef }>("../content/cities/*.json", { eager: true });
-  const cities = Object.values(mods).map(m => m.default);
-  const provinces = new Set(cities.map(c => c.province));
-  const ccaas = new Set(cities.map(c => c.ccaa));
   const base = `https://www.${NETWORK.domain}`;
 
   const lines: string[] = [];
@@ -33,8 +27,7 @@ export const GET: APIRoute = () => {
   lines.push(
     `Los talleres de referencia hacen mecánica, diagnosis electrónica con equipo de nivel de marca (no un lector OBD genérico) y mantenimiento según el plan CBS, con presupuesto por escrito antes de empezar. ` +
     `Las delegaciones de Alcobendas y Sant Joan Despí son además talleres homologados REDISTA para escape y tratamiento de gases, tienen cabina de pintura y se especializan en los diésel N47, N57, M47, M57, B47 y B57. ` +
-    `Además de esta web, ${cities.length} municipios de ${provinces.size} provincias tienen una página informativa en {ciudad}.${NETWORK.domain} con su propio llms.txt; ` +
-    `no hay un taller en cada municipio: cada página indica el taller de referencia de la zona.`,
+    `No hay un taller en cada municipio: cada zona la atiende su delegación.`,
   );
   lines.push("");
 
@@ -42,7 +35,6 @@ export const GET: APIRoute = () => {
   lines.push("");
   lines.push(`- Nombre comercial: ${CONTACT.businessName}`);
   lines.push(`- Web principal: ${base}/`);
-  lines.push(`- Directorio de zonas: ${base}/zonas/`);
   lines.push(`- Contacto y cita previa (teléfono, WhatsApp y formulario de cada delegación): ${base}/contacto/`);
   lines.push(`- Delegaciones (las siete, con dirección, teléfono y horario): ${base}/talleres/`);
   lines.push(`- Sector: talleres de reparación y mantenimiento especializados en BMW`);
@@ -62,10 +54,7 @@ export const GET: APIRoute = () => {
   lines.push("");
   lines.push(`- Delegaciones: ${DELEGACIONES.length}.`);
   for (const d of DELEGACIONES) lines.push(`- ${d.nombre} (${d.ciudad}): ${d.direccion}, ${d.cp} ${d.municipio}. Página: ${base}${d.pagina}`);
-  lines.push(`- Reparto de las páginas locales: Comunidad de Madrid → Alcobendas; provincia de Barcelona → Sant Joan Despí o Nou Barris; Tarragona → Polígono Francolí; Aragón → Cuarte de Huerva o Zaragoza Norte; País Vasco → Barakaldo; el resto de España, por el formulario.`);
-  lines.push(`- Páginas locales: ${cities.length} municipios en ${provinces.size} provincias (no son talleres; indican cómo llegar al taller y llevan su propio formulario de contacto).`);
-  lines.push(`- Comunidades autónomas: ${[...ccaas].sort((a, b) => a.localeCompare(b, "es")).join(", ")}.`);
-  lines.push(`- Listado de municipios con enlace a cada página local: ${base}/zonas/`);
+  lines.push(`- Reparto por zona: Comunidad de Madrid → Alcobendas; provincia de Barcelona → Sant Joan Despí o Nou Barris; Tarragona → Polígono Francolí; Aragón → Cuarte de Huerva o Zaragoza Norte; País Vasco → Barakaldo; el resto de España, por el formulario.`);
   lines.push("");
 
   lines.push("## Servicios");
