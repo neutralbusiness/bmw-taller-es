@@ -38,7 +38,7 @@ function lastmod(ruta: string): string | null {
 function prioridad(ruta: string): [string, string] {
   if (ruta === "/") return ["weekly", "1.0"];
   if (/^\/(aviso-legal|privacidad|cookies)\/$/.test(ruta)) return ["yearly", "0.3"];
-  if (/^\/(talleres|taller-bmw-[a-z]+|zonas)\/$/.test(ruta)) return ["monthly", "0.9"];
+  if (/^\/(talleres|taller-bmw-[a-z-]+|zonas)\/$/.test(ruta)) return ["monthly", "0.9"];
   if (/^\/(servicios|modelos|motores-bmw|contacto)\/$/.test(ruta)) return ["monthly", "0.8"];
   if (ruta.startsWith("/blog/")) return ["monthly", "0.7"];
   return ["monthly", "0.6"];

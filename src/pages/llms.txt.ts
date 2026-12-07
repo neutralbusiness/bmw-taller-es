@@ -54,6 +54,7 @@ export const GET: APIRoute = () => {
   lines.push("");
   lines.push(`- Delegaciones: ${DELEGACIONES.length}.`);
   for (const d of DELEGACIONES) lines.push(`- ${d.nombre} (${d.ciudad}): ${d.direccion}, ${d.cp} ${d.municipio}. Página: ${base}${d.pagina}`);
+  lines.push(`- Páginas de ciudad con dos delegaciones: Barcelona (Sant Joan Despí y Nou Barris) ${base}/taller-bmw-barcelona/ · Zaragoza (Cuarte de Huerva y Zaragoza Norte) ${base}/taller-bmw-zaragoza/`);
   lines.push(`- Reparto por zona: Comunidad de Madrid → Alcobendas; provincia de Barcelona → Sant Joan Despí o Nou Barris; Tarragona → Polígono Francolí; Aragón → Cuarte de Huerva o Zaragoza Norte; País Vasco → Barakaldo; el resto de España, por el formulario.`);
   lines.push("");
 
